@@ -1,0 +1,2605 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>周界大冒險 | Perimeter Explorer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonts: Inter + Noto Sans TC for crisp Chinese & English legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=Noto+Sans+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --text-main: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      touch-action: none;
+    }
+
+    /* Hide native pointer when eye cursor is active */
+    body.custom-cursor-active,
+    body.custom-cursor-active * {
+      cursor: none !important;
+    }
+
+    /* Custom High-Visibility Eye Cursor */
+    #eyeCursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 82px;
+      height: 82px;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width 0.14s ease, height 0.14s ease;
+      will-change: transform;
+      display: none;
+    }
+
+    #eyeCursor.visible {
+      display: block;
+    }
+
+    #eyeCursor.hovering {
+      width: 96px;
+      height: 96px;
+    }
+
+    #eyeCursor.hovering .eye-iris {
+      filter: drop-shadow(0 0 10px #38bdf8);
+    }
+
+    /* Eye Cursor Listening Mode */
+    #eyeCursor.listening .eye-listening-halo {
+      display: block;
+      animation: listeningRipple 1.2s ease-out infinite;
+      transform-origin: 50px 50px;
+    }
+
+    #eyeCursor.listening .eye-speaker-badge {
+      display: block;
+    }
+
+    @keyframes listeningRipple {
+      0% { transform: scale(0.85); opacity: 0.95; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+
+    /* Animated Equalizer Sound-Wave Bars */
+    .eq-bar {
+      width: 6px;
+      border-radius: 999px;
+      background: #facc15;
+      animation: eqBounce 0.75s ease-in-out infinite alternate;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; background: #22d3ee; }
+    .eq-bar:nth-child(3) { animation-delay: 0.30s; background: #4ade80; }
+    .eq-bar:nth-child(4) { animation-delay: 0.45s; background: #22d3ee; }
+    .eq-bar:nth-child(5) { animation-delay: 0.60s; background: #facc15; }
+
+    @keyframes eqBounce {
+      0% { height: 10px; }
+      100% { height: 34px; }
+    }
+
+    @keyframes bannerWaitPulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.06); }
+    }
+
+    .wait-pulse {
+      animation: bannerWaitPulse 0.42s ease-in-out;
+    }
+
+    /* Accessible Gaze-Friendly Buttons */
+    .gaze-btn {
+      position: relative;
+      border-width: 3px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .gaze-btn:hover,
+    .gaze-btn.gaze-hovered {
+      transform: scale(1.05);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.75);
+    }
+
+    .gaze-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Range Slider Accessibility Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      border-radius: 999px;
+      background: #334155;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #facc15;
+      border: 3px solid #0f172a;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #facc15;
+      border: 3px solid #0f172a;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
+    }
+
+    /* Custom Scrollbar for Settings Modal */
+    .settings-scroll::-webkit-scrollbar {
+      width: 10px;
+    }
+    .settings-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 8px;
+    }
+    .settings-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 8px;
+    }
+
+    /* Glowing Hint Pulse for Prompt Bar */
+    @keyframes promptGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.35); }
+      50% { box-shadow: 0 0 28px rgba(250, 204, 21, 0.9); }
+    }
+
+    .hint-glow-bar {
+      animation: promptGlow 1.1s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- ==================== START OVERLAY (UNLOCKS WEB AUDIO & SPEECH) ==================== -->
+  <div id="startOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-4">
+    <div class="w-full max-w-2xl rounded-3xl bg-slate-900 border-4 border-amber-400 p-6 sm:p-10 text-center shadow-[0_0_60px_rgba(250,204,21,0.35)]">
+      <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-amber-400/20 border-4 border-amber-400 mb-4 text-5xl">
+        👁️
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-black text-amber-300 tracking-wide">
+        周界大冒險
+      </h1>
+      <p class="text-xl sm:text-2xl font-extrabold text-cyan-300 mt-1">
+        Perimeter Explorer
+      </p>
+      <p class="text-base sm:text-lg text-slate-200 font-semibold mt-4 leading-relaxed">
+        透過眼動游標與趣味音效，認識正方形、長方形及三角形的<span class="text-amber-300 font-black">周界</span>！<br />
+        Learn the <span class="text-cyan-300 font-black">Perimeter</span> of Squares, Rectangles &amp; Triangles with Eye-Gaze &amp; Fun Sounds!
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6 text-left">
+        <div class="rounded-2xl bg-slate-800/90 border-2 border-slate-600 p-3.5">
+          <div class="text-amber-300 font-black text-lg">第 1 關 / Level 1</div>
+          <div class="text-slate-200 text-sm font-semibold mt-1">望住圖形周界<br />Gaze at the Perimeter</div>
+        </div>
+        <div class="rounded-2xl bg-slate-800/90 border-2 border-slate-600 p-3.5">
+          <div class="text-cyan-300 font-black text-lg">第 2 關 / Level 2</div>
+          <div class="text-slate-200 text-sm font-semibold mt-1">逐一找出每條邊<br />Find Every Edge</div>
+        </div>
+        <div class="rounded-2xl bg-slate-800/90 border-2 border-slate-600 p-3.5">
+          <div class="text-emerald-300 font-black text-lg">第 3 關 / Level 3</div>
+          <div class="text-slate-200 text-sm font-semibold mt-1">沿周界走一圈<br />Trace One Full Round</div>
+        </div>
+      </div>
+
+      <button id="btnStartGame"
+        class="gaze-btn mt-7 w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 border-white text-slate-950 font-black text-2xl sm:text-3xl shadow-[0_0_30px_rgba(250,204,21,0.65)]">
+        🚀 開始遊戲 / Start Game
+      </button>
+      <p class="text-xs sm:text-sm text-slate-400 font-semibold mt-3">
+        🔊 點擊開始後會自動啟用語音讀題及趣味音效 / Clicking Start unlocks voice prompts &amp; sound effects
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== TOP STEP-NAVIGATION BAR ==================== -->
+  <header id="topNavBar" class="z-20 w-full bg-slate-950/95 border-b-4 border-slate-700 px-3 py-2 sm:px-5 sm:py-2.5 shrink-0">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Step Navigation Pills -->
+      <nav class="flex items-center gap-1.5 sm:gap-2.5 flex-wrap" aria-label="Game Levels">
+        <button id="navLvl1" data-dwell-btn="true" data-level="1"
+          class="gaze-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl font-black text-sm sm:text-lg bg-amber-400 text-slate-950 border-white">
+          1. 認識周界
+        </button>
+        <button id="navLvl2" data-dwell-btn="true" data-level="2"
+          class="gaze-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl font-black text-sm sm:text-lg bg-slate-800 text-slate-100 border-slate-500">
+          2. 找出每條邊
+        </button>
+        <button id="navLvl3" data-dwell-btn="true" data-level="3"
+          class="gaze-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl font-black text-sm sm:text-lg bg-slate-800 text-slate-100 border-slate-500">
+          3. 沿周界走一圈
+        </button>
+      </nav>
+
+      <!-- Right Utility Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
+        <button id="btnReplayAudio" data-dwell-btn="true"
+          class="gaze-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-cyan-500 border-white text-slate-950 font-black text-sm sm:text-base"
+          title="重播題目 / Replay Audio">
+          🔊 重播 / Replay
+        </button>
+        <button id="btnNextShape" data-dwell-btn="true"
+          class="gaze-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-indigo-600 border-indigo-300 text-white font-black text-sm sm:text-base"
+          title="換一個圖形 / Next Shape">
+          🔄 換圖形 / Next
+        </button>
+        <button id="btnLangCycle" data-dwell-btn="true"
+          class="gaze-btn px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl bg-slate-800 border-amber-400 text-amber-300 font-black text-sm sm:text-base"
+          title="切換語言 / Switch Language">
+          🌐 中/EN
+        </button>
+        <button id="btnOpenSettings" data-dwell-btn="true"
+          class="gaze-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-amber-500 border-white text-slate-950 font-black text-sm sm:text-base"
+          title="無障礙設定 / Settings">
+          ⚙️ 設定 / Settings
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Question Prompt Strip -->
+    <div id="promptStrip" class="max-w-7xl mx-auto mt-2 rounded-2xl bg-slate-900 border-2 border-slate-600 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span id="shapeBadge" class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 font-black text-sm sm:text-base shrink-0">
+          正方形 / Square
+        </span>
+        <span id="promptText" class="text-base sm:text-xl font-extrabold text-white leading-snug">
+          請望住圖形的周界！ / Look at the perimeter!
+        </span>
+      </div>
+      <div id="statusPill" class="px-3.5 py-1 rounded-xl bg-slate-800 border-2 border-cyan-400 text-cyan-300 font-black text-sm sm:text-base shrink-0">
+        進度 / Progress: 0%
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN INTERACTIVE CANVAS ==================== -->
+  <main id="canvasContainer" class="relative flex-1 w-full overflow-hidden">
+    <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+
+    <!-- Level 3 Quick Path Width Accessibility Bar -->
+    <div id="pathWidthQuickBar"
+      class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 rounded-3xl bg-slate-950/92 border-3 border-cyan-400 px-4 py-2.5 shadow-[0_0_28px_rgba(34,211,238,0.45)] max-w-[96%]">
+      <span id="quickWidthLabel" class="text-sm sm:text-base font-black text-cyan-300 mr-1">
+        🛣️ 路徑闊度 / Path Width:
+      </span>
+      <button data-dwell-btn="true" data-width="40" class="width-pill gaze-btn px-3 py-1.5 rounded-xl bg-slate-800 border-slate-500 text-white font-black text-sm">
+        窄 / S (40)
+      </button>
+      <button data-dwell-btn="true" data-width="68" class="width-pill gaze-btn px-3 py-1.5 rounded-xl bg-cyan-500 border-white text-slate-950 font-black text-sm">
+        中 / M (68)
+      </button>
+      <button data-dwell-btn="true" data-width="98" class="width-pill gaze-btn px-3 py-1.5 rounded-xl bg-slate-800 border-slate-500 text-white font-black text-sm">
+        闊 / L (98)
+      </button>
+      <button data-dwell-btn="true" data-width="128" class="width-pill gaze-btn px-3 py-1.5 rounded-xl bg-slate-800 border-slate-500 text-white font-black text-sm">
+        特闊 / XL (128)
+      </button>
+    </div>
+
+    <!-- Listening Lock Banner (Shown while question is being read) -->
+    <div id="listeningBanner"
+      class="pointer-events-none hidden fixed top-36 sm:top-32 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-2xl rounded-3xl bg-slate-950/95 border-4 border-amber-400 px-5 py-3.5 shadow-[0_0_40px_rgba(250,204,21,0.55)]">
+      <div class="flex items-center justify-center gap-4">
+        <div class="flex items-end gap-1.5 h-9 shrink-0" aria-hidden="true">
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+        </div>
+        <div class="text-center">
+          <div id="listeningMainText" class="text-lg sm:text-2xl font-black text-amber-300 leading-tight">
+            🔊 請先完整聆聽題目... / Please listen to the full question first...
+          </div>
+          <div id="listeningSubText" class="text-sm sm:text-base font-bold text-cyan-300 mt-0.5">
+            聽完後自動開始作答 / Exercise unlocks automatically after speech
+          </div>
+        </div>
+      </div>
+      <!-- Speech Progress Bar -->
+      <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mt-3 border border-slate-600">
+        <div id="listeningProgressBar" class="h-full bg-gradient-to-r from-amber-400 via-cyan-400 to-emerald-400 w-0 transition-all duration-100"></div>
+      </div>
+    </div>
+
+    <!-- Ready! Go! Unlock Toast Banner -->
+    <div id="readyBanner"
+      class="pointer-events-none hidden fixed top-36 sm:top-32 left-1/2 -translate-x-1/2 z-30 px-7 py-4 rounded-3xl bg-emerald-400 border-4 border-white text-black font-black text-xl sm:text-3xl shadow-[0_0_45px_rgba(52,211,153,0.9)] text-center">
+      ✅ 聽完了！現在可以開始！ / Ready! You can start now!
+    </div>
+
+    <!-- Celebration Toast Banner (Non-blocking) -->
+    <div id="celebrationBanner"
+      class="pointer-events-none hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-30 px-6 py-4 rounded-3xl bg-emerald-400 border-4 border-white text-black font-black text-xl sm:text-3xl shadow-[0_0_40px_rgba(16,185,129,0.85)] text-center">
+      🎉 太棒了！你找到了周界！ / Awesome!
+    </div>
+  </main>
+
+  <!-- ==================== PERSISTENT SETTINGS MODAL ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 p-3 sm:p-6">
+    <div class="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-3xl bg-slate-900 border-4 border-amber-400 shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between gap-3 px-5 py-4 bg-slate-950 border-b-2 border-slate-700">
+        <h2 class="text-xl sm:text-2xl font-black text-amber-300">
+          ⚙️ 無障礙及遊戲設定 / Accessibility &amp; Game Settings
+        </h2>
+        <button id="btnCloseSettings" data-dwell-btn="true"
+          class="gaze-btn px-5 py-2 rounded-2xl bg-rose-600 border-white text-white font-black text-lg">
+          ✕ 關閉 / Close
+        </button>
+      </div>
+
+      <!-- Modal Scrollable Content -->
+      <div class="settings-scroll overflow-y-auto p-5 space-y-5">
+
+        <!-- 0. Listen-First Rule Toggle -->
+        <div class="rounded-2xl bg-slate-800/80 p-4 border-2 border-amber-400/70">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <label class="block text-lg font-extrabold text-amber-300">👂 必須先聽完題目才可作答 / Must Listen to Full Question First</label>
+              <p class="text-sm text-slate-300 font-semibold mt-0.5">開啟後，系統會在讀完整條題目後才解鎖作答 / Locks exercise until question audio completes</p>
+            </div>
+            <button id="btnToggleListenFirst" data-dwell-btn="true" class="gaze-btn px-5 py-2.5 rounded-xl bg-emerald-600 border-white font-black text-base text-white">
+              🔒 開啟 / ON
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. Intersection (Dwell) Time -->
+        <div class="rounded-2xl bg-slate-800/80 p-4 border-2 border-slate-600">
+          <div class="flex items-center justify-between mb-2">
+            <label for="rngDwellTime" class="text-lg font-extrabold text-cyan-300">⏱️ 凝視選擇時間 / Intersection Dwell Time</label>
+            <span id="valDwellTime" class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 font-black text-lg">1.5s</span>
+          </div>
+          <input id="rngDwellTime" type="range" min="0.5" max="5.0" step="0.1" value="1.5" class="w-full" />
+          <div class="flex justify-between text-xs font-bold text-slate-400 mt-1">
+            <span>0.5s (快 / Fast)</span>
+            <span>2.5s</span>
+            <span>5.0s (慢 / Slow)</span>
+          </div>
+        </div>
+
+        <!-- 2. Moving Path Width (Level 3 & Perimeter Hitbox) -->
+        <div class="rounded-2xl bg-slate-800/80 p-4 border-2 border-slate-600">
+          <div class="flex items-center justify-between mb-2">
+            <label for="rngPathWidth" class="text-lg font-extrabold text-emerald-300">🛣️ 移動路徑闊度 / Moving Path Width</label>
+            <span id="valPathWidth" class="px-3 py-1 rounded-xl bg-emerald-400 text-slate-950 font-black text-lg">68 px</span>
+          </div>
+          <input id="rngPathWidth" type="range" min="36" max="130" step="2" value="68" class="w-full" />
+          <div class="flex justify-between text-xs font-bold text-slate-400 mt-1">
+            <span>36px (較窄 / Narrow)</span>
+            <span>80px</span>
+            <span>130px (特闊 / Extra Wide)</span>
+          </div>
+        </div>
+
+        <!-- 3. Object Size Scale -->
+        <div class="rounded-2xl bg-slate-800/80 p-4 border-2 border-slate-600">
+          <div class="flex items-center justify-between mb-2">
+            <label for="rngObjectSize" class="text-lg font-extrabold text-amber-300">🔍 圖形大小 / Object Size</label>
+            <span id="valObjectSize" class="px-3 py-1 rounded-xl bg-cyan-400 text-slate-950 font-black text-lg">100%</span>
+          </div>
+          <input id="rngObjectSize" type="range" min="75" max="145" step="5" value="100" class="w-full" />
+          <div class="flex justify-between text-xs font-bold text-slate-400 mt-1">
+            <span>75% (細 / Small)</span>
+            <span>100% (標準 / Normal)</span>
+            <span>145% (特大 / XL)</span>
+          </div>
+        </div>
+
+        <!-- 4. Object Color & Contrast Presets -->
+        <div class="rounded-2xl bg-slate-800/80 p-4 border-2 border-slate-600">
+          <label class="block text-lg font-extrabold text-amber-300 mb-3">🎨 顏色及對比度 / Color &amp; Contrast Theme</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button data-dwell-btn="true" data-contrast="realistic" class="contrast-btn gaze-btn p-3 rounded-xl bg-slate-900 border-amber-400 text-white font-black text-sm">
+              🖼️ 真實質感<br />Realistic
+            </button>
+            <button data-dwell-btn="true" data-contrast="yellow-black" class="contrast-btn gaze-btn p-3 rounded-xl bg-black border-yellow-300 text-yellow-300 font-black text-sm">
+              🟡 黑底黃線<br />Yellow/Black
+            </button>
+            <button data-dwell-btn="true" data-contrast="white-navy" class="contrast-btn gaze-btn p-3 rounded-xl bg-blue-950 border-white text-white font-black text-sm">
+              🔵 深藍白線<br />White/Navy
+            </button>
+            <button data-dwell-btn="true" data-contrast="green-black" class="contrast-btn gaze-btn p-3 rounded-xl bg-black border-green-400 text-green-400 font-black text-sm">
+              🟢 黑底螢光綠<br />Neon/Black
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 mt-4">
+            <label for="clrPerimeter" class="text-sm font-extrabold text-slate-200">✨ 自訂周界發光顏色 / Custom Perimeter Highlight:</label>
+            <input id="clrPerimeter" type="color" value="#facc15" class="w-12 h-9 rounded-lg border-2 border-white bg-transparent" />
+            <button id="btnResetColor" data-dwell-btn="true" class="gaze-btn px-3 py-1.5 rounded-xl bg-slate-700 border-slate-400 text-white font-bold text-xs">
+              重設 / Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- 5. Weird Sound Effects & Volume -->
+        <div class="rounded-2xl bg-slate-800/80 p-4 border-2 border-slate-600">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <label class="text-lg font-extrabold text-pink-300">👾 搞怪趣味音效 / Weird Sound Effects</label>
+            <button id="btnToggleSound" data-dwell-btn="true" class="gaze-btn px-4 py-2 rounded-xl bg-emerald-600 border-white font-black text-white">
+              🔊 開啟 / ON
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+            <button data-dwell-btn="true" data-sfx="alien" class="sfx-btn gaze-btn p-2.5 rounded-xl bg-purple-700 border-white text-white font-black text-sm">
+              👽 外星彈簧 / Alien Boing
+            </button>
+            <button data-dwell-btn="true" data-sfx="cartoon" class="sfx-btn gaze-btn p-2.5 rounded-xl bg-slate-900 border-slate-500 text-white font-black text-sm">
+              🤡 卡通滑稽 / Cartoon Wacky
+            </button>
+            <button data-dwell-btn="true" data-sfx="bubble" class="sfx-btn gaze-btn p-2.5 rounded-xl bg-slate-900 border-slate-500 text-white font-black text-sm">
+              🫧 太空泡泡 / Space Bubble
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-bold text-slate-300 shrink-0">🔈 音量 / Volume</span>
+            <input id="rngVolume" type="range" min="0.1" max="1.0" step="0.1" value="0.8" class="flex-1" />
+            <span id="valVolume" class="text-sm font-black text-amber-300 w-10 text-right">80%</span>
+          </div>
+        </div>
+
+        <!-- 6. Bilingual & Voice Language -->
+        <div class="rounded-2xl bg-slate-800/80 p-4 border-2 border-slate-600">
+          <label class="block text-lg font-extrabold text-cyan-300 mb-3">🗣️ 介面語言及語音 / Language &amp; Speech Voice</label>
+          <div class="grid grid-cols-3 gap-2.5 mb-3">
+            <button data-dwell-btn="true" data-uilang="bilingual" class="uilang-btn gaze-btn p-2.5 rounded-xl bg-cyan-600 border-white text-white font-black text-sm">
+              中英雙語 / Both
+            </button>
+            <button data-dwell-btn="true" data-uilang="zh" class="uilang-btn gaze-btn p-2.5 rounded-xl bg-slate-900 border-slate-500 text-white font-black text-sm">
+              中文 / Chinese
+            </button>
+            <button data-dwell-btn="true" data-uilang="en" class="uilang-btn gaze-btn p-2.5 rounded-xl bg-slate-900 border-slate-500 text-white font-black text-sm">
+              English
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button data-dwell-btn="true" data-voicelang="zh-HK" class="voicelang-btn gaze-btn p-2 rounded-xl bg-amber-500 border-white text-slate-950 font-black text-sm">
+              粵語 (zh-HK)
+            </button>
+            <button data-dwell-btn="true" data-voicelang="zh-CN" class="voicelang-btn gaze-btn p-2 rounded-xl bg-slate-900 border-slate-500 text-white font-black text-sm">
+              普通話 (zh-CN)
+            </button>
+            <button data-dwell-btn="true" data-voicelang="en-US" class="voicelang-btn gaze-btn p-2 rounded-xl bg-slate-900 border-slate-500 text-white font-black text-sm">
+              English (en-US)
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM SVG EYE CURSOR ==================== -->
+  <div id="eyeCursor" aria-hidden="true">
+    <svg viewBox="0 0 100 100" class="w-full h-full overflow-visible">
+      <!-- Listening Mode Pulsing Sound-Ripple Halo -->
+      <circle id="eyeListeningHalo" class="eye-listening-halo hidden" cx="50" cy="50" r="44" fill="none" stroke="#facc15" stroke-width="6" />
+      <!-- Outer Dark Contrast Halo -->
+      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(0,0,0,0.78)" stroke-width="11" />
+      <!-- Dwell Progress Ring -->
+      <circle id="eyeDwellRing" cx="50" cy="50" r="42" fill="none" stroke="#facc15" stroke-width="8"
+        stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89"
+        transform="rotate(-90 50 50)" />
+      <!-- Eye Sclera -->
+      <path d="M18 50 C28 32, 72 32, 82 50 C72 68, 28 68, 18 50 Z" fill="#ffffff" stroke="#000000" stroke-width="4" />
+      <!-- Iris -->
+      <circle id="eyeIris" class="eye-iris" cx="50" cy="50" r="12" fill="#0284c7" />
+      <!-- Pupil -->
+      <circle id="eyePupil" class="eye-pupil" cx="50" cy="50" r="5.5" fill="#000000" />
+      <!-- Catchlight -->
+      <circle cx="54" cy="46" r="2.8" fill="#ffffff" />
+      <!-- Listening Mode Speaker Badge -->
+      <g id="eyeSpeakerBadge" class="eye-speaker-badge hidden" transform="translate(68, 8)">
+        <circle cx="14" cy="14" r="14" fill="#facc15" stroke="#000000" stroke-width="3" />
+        <text x="14" y="19" text-anchor="middle" font-size="16" font-weight="900">🔊</text>
+      </g>
+    </svg>
+  </div>
+
+  <script>
+    /* =========================================================================
+     * 1. PERSISTENT ACCESSIBILITY SETTINGS & STORAGE
+     * ========================================================================= */
+    const STORAGE_KEY = 'perimeter_explorer_settings_v2';
+    const DEFAULT_SETTINGS = {
+      listenFirst: true,      // Enforce listening to full question before exercise
+      dwellTime: 1.5,         // seconds (0.5 - 5.0)
+      pathWidth: 68,          // pixels (36 - 130)
+      objectSize: 100,        // percentage (75 - 145)
+      contrast: 'realistic',  // 'realistic' | 'yellow-black' | 'white-navy' | 'green-black'
+      perimeterColor: '#facc15',
+      soundOn: true,
+      sfxTheme: 'alien',      // 'alien' | 'cartoon' | 'bubble'
+      volume: 0.8,
+      uiLang: 'bilingual',    // 'bilingual' | 'zh' | 'en'
+      voiceLang: 'zh-HK'      // 'zh-HK' | 'zh-CN' | 'en-US'
+    };
+
+    let settings = { ...DEFAULT_SETTINGS };
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          settings = { ...DEFAULT_SETTINGS, ...parsed };
+        }
+      } catch (e) {
+        settings = { ...DEFAULT_SETTINGS };
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      } catch (e) {
+        // Ignore storage errors in restricted iframes
+      }
+    }
+
+    // Bilingual text helper
+    function t(zh, en) {
+      if (settings.uiLang === 'zh') return zh;
+      if (settings.uiLang === 'en') return en;
+      return `${zh} / ${en}`;
+    }
+
+    /* =========================================================================
+     * 2. WEIRD SYNTHESIZED SOUND ENGINE (PURE WEB AUDIO API)
+     * ========================================================================= */
+    class WeirdSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.traceOsc = null;
+        this.traceLfo = null;
+        this.traceGain = null;
+        this.lastTickAt = 0;
+      }
+
+      unlock() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!this.ctx) {
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) { /* ignore audio init errors */ }
+      }
+
+      get vol() {
+        return Math.min(1, Math.max(0.05, settings.volume));
+      }
+
+      // Quirky tick while dwelling on perimeter / edges / buttons
+      playDwellTick(progress) {
+        if (!this.ctx || !settings.soundOn) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastTickAt < 0.14) return;
+        this.lastTickAt = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const baseFreq = 260 + progress * 560;
+
+        if (settings.sfxTheme === 'alien') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.48, now + 0.08);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.85, now + 0.13);
+        } else if (settings.sfxTheme === 'cartoon') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(baseFreq * 0.75, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.7, now + 0.09);
+        } else {
+          // Space bubble pop
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq * 0.65, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 2.1, now + 0.07);
+        }
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(this.vol * 0.22, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      }
+
+      // Funny springy boing when an edge or button is selected
+      playEdgeFound(edgeIndex = 0) {
+        if (!this.ctx || !settings.soundOn) return;
+        const now = this.ctx.currentTime;
+        const notes = [392, 493.88, 587.33, 783.99];
+        const root = notes[edgeIndex % notes.length];
+
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        const gain = this.ctx.createGain();
+
+        osc.type = settings.sfxTheme === 'cartoon' ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(root * 0.72, now);
+        osc.frequency.exponentialRampToValueAtTime(root * 1.5, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(root, now + 0.28);
+
+        lfo.frequency.value = settings.sfxTheme === 'bubble' ? 28 : 16;
+        lfoGain.gain.value = 38;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(this.vol * 0.34, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + 0.35);
+        lfo.stop(now + 0.35);
+      }
+
+      // Wacky weird celebration fanfare!
+      playVictory() {
+        if (!this.ctx || !settings.soundOn) return;
+        const now = this.ctx.currentTime;
+        const melody = settings.sfxTheme === 'alien'
+          ? [330, 440, 660, 523, 880, 1046]
+          : settings.sfxTheme === 'cartoon'
+            ? [293, 392, 587, 493, 784, 987]
+            : [349, 466, 622, 698, 932, 1174];
+
+        melody.forEach((freq, i) => {
+          const t0 = now + i * 0.095;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq * 0.78, t0);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.18, t0 + 0.05);
+          osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.15);
+
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(this.vol * 0.34, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.24);
+        });
+      }
+
+      // Soft funny button pop
+      playButtonPop() {
+        if (!this.ctx || !settings.soundOn) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(840, now + 0.08);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(this.vol * 0.26, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      // Cheerful quirky "Ready! Go!" sound when question finishes and exercise unlocks
+      playReadyGo() {
+        if (!this.ctx || !settings.soundOn) return;
+        const now = this.ctx.currentTime;
+        [440, 660, 880].forEach((freq, i) => {
+          const t0 = now + i * 0.08;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq * 0.9, t0);
+          osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.07);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(this.vol * 0.3, t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.18);
+        });
+      }
+
+      // Gentle funny "wait-a-sec" wobble blip when touching perimeter while still listening
+      playWaitBlip() {
+        if (!this.ctx || !settings.soundOn) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(this.vol * 0.18, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+
+      // Continuous bubbly alien theremin for Level 3 tracing
+      updateTraceAudio(active, progressRatio) {
+        if (!this.ctx || !settings.soundOn || !active) {
+          this.stopTraceAudio();
+          return;
+        }
+        const now = this.ctx.currentTime;
+        const targetFreq = 240 + progressRatio * 520;
+
+        if (!this.traceOsc) {
+          this.traceOsc = this.ctx.createOscillator();
+          this.traceLfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          this.traceGain = this.ctx.createGain();
+
+          this.traceOsc.type = settings.sfxTheme === 'cartoon' ? 'triangle' : 'sine';
+          this.traceOsc.frequency.setValueAtTime(targetFreq, now);
+
+          this.traceLfo.frequency.value = settings.sfxTheme === 'bubble' ? 18 : 11;
+          lfoGain.gain.value = settings.sfxTheme === 'alien' ? 32 : 20;
+
+          this.traceLfo.connect(lfoGain);
+          lfoGain.connect(this.traceOsc.frequency);
+
+          this.traceGain.gain.setValueAtTime(0.001, now);
+          this.traceGain.gain.linearRampToValueAtTime(this.vol * 0.18, now + 0.06);
+
+          this.traceOsc.connect(this.traceGain);
+          this.traceGain.connect(this.ctx.destination);
+
+          this.traceOsc.start(now);
+          this.traceLfo.start(now);
+        } else {
+          this.traceOsc.frequency.setTargetAtTime(targetFreq, now, 0.05);
+        }
+      }
+
+      stopTraceAudio() {
+        if (this.traceOsc) {
+          try {
+            const now = this.ctx.currentTime;
+            this.traceGain.gain.cancelScheduledValues(now);
+            this.traceGain.gain.linearRampToValueAtTime(0.0001, now + 0.05);
+            const oldOsc = this.traceOsc;
+            const oldLfo = this.traceLfo;
+            setTimeout(() => {
+              try { oldOsc.stop(); oldLfo.stop(); } catch (e) {}
+            }, 70);
+          } catch (e) {}
+          this.traceOsc = null;
+          this.traceLfo = null;
+          this.traceGain = null;
+        }
+      }
+    }
+
+    const sfx = new WeirdSoundEngine();
+
+    /* =========================================================================
+     * 3. SPEECH MANAGER (WEB SPEECH API - SEQUENTIAL BILINGUAL & FALLBACK)
+     * ========================================================================= */
+    function speakText(zhText, enText) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        let textToSpeak = '';
+        let lang = settings.voiceLang;
+
+        if (settings.voiceLang === 'en-US' || settings.uiLang === 'en') {
+          textToSpeak = enText;
+          lang = 'en-US';
+        } else {
+          textToSpeak = zhText;
+          lang = settings.voiceLang;
+        }
+
+        const utter = new SpeechSynthesisUtterance(textToSpeak);
+        utter.lang = lang;
+        utter.rate = 0.95;
+        utter.pitch = 1.05;
+        utter.volume = Math.min(1, Math.max(0.2, settings.volume));
+        window.speechSynthesis.speak(utter);
+      } catch (e) { /* ignore speech errors */ }
+    }
+
+    function clearSpeechTimers() {
+      if (state.speechFallbackTimer) {
+        clearTimeout(state.speechFallbackTimer);
+        state.speechFallbackTimer = null;
+      }
+      if (state.speechProgressInterval) {
+        clearInterval(state.speechProgressInterval);
+        state.speechProgressInterval = null;
+      }
+    }
+
+    function unlockExerciseAfterSpeech(sessionId, playCue = true) {
+      if (sessionId !== state.speechSessionId) return;
+      clearSpeechTimers();
+      state.isQuestionSpeaking = false;
+      state.exerciseUnlocked = true;
+      state.idleMs = 0;
+      state.hintActive = false;
+
+      document.getElementById('listeningBanner').classList.add('hidden');
+      document.getElementById('listeningProgressBar').style.width = '100%';
+
+      if (playCue && settings.listenFirst) {
+        sfx.playReadyGo();
+        const readyEl = document.getElementById('readyBanner');
+        readyEl.textContent = t('✅ 聽完了！現在可以開始！', '✅ Ready! You can start now!');
+        readyEl.classList.remove('hidden');
+        setTimeout(() => {
+          readyEl.classList.add('hidden');
+        }, 1500);
+      }
+    }
+
+    function speakQuestionWithLock(zhText, enText) {
+      state.speechSessionId++;
+      const mySession = state.speechSessionId;
+      clearSpeechTimers();
+      sfx.stopTraceAudio();
+
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+
+      // Build utterance queue based on UI language mode
+      const queue = [];
+      if (settings.uiLang === 'bilingual') {
+        const zhLang = settings.voiceLang === 'en-US' ? 'zh-HK' : settings.voiceLang;
+        queue.push({ text: zhText, lang: zhLang });
+        queue.push({ text: enText, lang: 'en-US' });
+      } else if (settings.uiLang === 'en') {
+        queue.push({ text: enText, lang: 'en-US' });
+      } else {
+        const zhLang = settings.voiceLang === 'en-US' ? 'zh-HK' : settings.voiceLang;
+        queue.push({ text: zhText, lang: zhLang });
+      }
+
+      // If Listen-First rule is disabled, speak without locking
+      if (!settings.listenFirst) {
+        state.isQuestionSpeaking = false;
+        state.exerciseUnlocked = true;
+        document.getElementById('listeningBanner').classList.add('hidden');
+        if ('speechSynthesis' in window) {
+          queue.forEach(item => {
+            const u = new SpeechSynthesisUtterance(item.text);
+            u.lang = item.lang;
+            u.rate = 0.95;
+            u.pitch = 1.05;
+            u.volume = Math.min(1, Math.max(0.2, settings.volume));
+            window.speechSynthesis.speak(u);
+          });
+        }
+        return;
+      }
+
+      // Engage Listening Lock State
+      state.isQuestionSpeaking = true;
+      state.exerciseUnlocked = false;
+      state.idleMs = 0;
+      state.hintActive = false;
+      state.l1Dwell = 0;
+      state.l2HoveredEdge = -1;
+
+      const banner = document.getElementById('listeningBanner');
+      const mainTxt = document.getElementById('listeningMainText');
+      const subTxt = document.getElementById('listeningSubText');
+      const progBar = document.getElementById('listeningProgressBar');
+      mainTxt.textContent = t('🔊 請先完整聆聽題目...', '🔊 Please listen to the full question first...');
+      subTxt.textContent = t('聽完後自動開始作答', 'Exercise unlocks automatically after speech');
+      progBar.style.width = '0%';
+      banner.classList.remove('hidden');
+      document.getElementById('readyBanner').classList.add('hidden');
+
+      // Estimate reading duration for smooth progress bar & resilient fallback
+      const totalChars = queue.reduce((sum, q) => sum + q.text.length, 0);
+      const estMs = Math.max(2400, Math.min(14000, totalChars * 145 + 1200));
+      state.speechStartTime = performance.now();
+      state.speechEstDuration = estMs;
+
+      state.speechProgressInterval = setInterval(() => {
+        if (mySession !== state.speechSessionId) return;
+        const elapsed = performance.now() - state.speechStartTime;
+        const pct = Math.min(96, (elapsed / estMs) * 100);
+        progBar.style.width = `${pct}%`;
+      }, 80);
+
+      // Resilient fallback timer so browser TTS quirks never permanently lock the game
+      state.speechFallbackTimer = setTimeout(() => {
+        if (mySession !== state.speechSessionId) return;
+        if (!('speechSynthesis' in window) || !window.speechSynthesis.speaking) {
+          unlockExerciseAfterSpeech(mySession, true);
+        } else {
+          // Give one final grace period if still actively speaking
+          state.speechFallbackTimer = setTimeout(() => {
+            unlockExerciseAfterSpeech(mySession, true);
+          }, 4000);
+        }
+      }, estMs + 2200);
+
+      if (!('speechSynthesis' in window)) {
+        setTimeout(() => unlockExerciseAfterSpeech(mySession, true), 1800);
+        return;
+      }
+
+      // Speak utterances sequentially
+      let idx = 0;
+      function speakNext() {
+        if (mySession !== state.speechSessionId) return;
+        if (idx >= queue.length) {
+          unlockExerciseAfterSpeech(mySession, true);
+          return;
+        }
+        const item = queue[idx++];
+        const utter = new SpeechSynthesisUtterance(item.text);
+        utter.lang = item.lang;
+        utter.rate = 0.95;
+        utter.pitch = 1.05;
+        utter.volume = Math.min(1, Math.max(0.2, settings.volume));
+        utter.onend = () => speakNext();
+        utter.onerror = () => speakNext();
+        try {
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          speakNext();
+        }
+      }
+      speakNext();
+    }
+
+    /* =========================================================================
+     * 4. REALISTIC REAL-WORLD SHAPE LIBRARY
+     * ========================================================================= */
+    const SHAPE_CATALOG = [
+      {
+        type: 'square',
+        zhName: '正方形',
+        enName: 'Square',
+        zhObj: '實木相框',
+        enObj: 'Wooden Photo Frame',
+        theme: 'wood-frame'
+      },
+      {
+        type: 'square',
+        zhName: '正方形',
+        enName: 'Square',
+        zhObj: '國際象棋棋盤',
+        enObj: 'Chessboard',
+        theme: 'chessboard'
+      },
+      {
+        type: 'rectangle',
+        zhName: '長方形',
+        enName: 'Rectangle',
+        zhObj: '課室黑板',
+        enObj: 'Classroom Blackboard',
+        theme: 'blackboard'
+      },
+      {
+        type: 'rectangle',
+        zhName: '長方形',
+        enName: 'Rectangle',
+        zhObj: '朱古力磚',
+        enObj: 'Chocolate Bar',
+        theme: 'chocolate'
+      },
+      {
+        type: 'triangle',
+        zhName: '三角形',
+        enName: 'Triangle',
+        zhObj: '交通警告牌',
+        enObj: 'Road Warning Sign',
+        theme: 'road-sign'
+      },
+      {
+        type: 'triangle',
+        zhName: '三角形',
+        enName: 'Triangle',
+        zhObj: '木質三角尺',
+        enObj: 'Wooden Set Square',
+        theme: 'wooden-ruler'
+      }
+    ];
+
+    /* =========================================================================
+     * 5. GAME STATE & GEOMETRY ENGINE
+     * ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvasContainer');
+
+    const TRACE_SEGMENTS = 120;
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 42; // 263.89
+
+    const state = {
+      started: false,
+      level: 1,                 // 1 | 2 | 3
+      shapeIndex: 0,
+      currentShape: SHAPE_CATALOG[0],
+      // Canvas geometry
+      w: 800,
+      h: 520,
+      vertices: [],             // [{x, y}]
+      edges: [],                // [{a, b, len, completed, dwell}]
+      totalPerimeter: 1,
+      // Pointer / Eye Gaze coords
+      clientX: -200,
+      clientY: -200,
+      canvasX: -200,
+      canvasY: -200,
+      isHoveringTarget: false,
+      // Button dwell system
+      hoveredBtn: null,
+      btnDwellMs: 0,
+      // Level 1 state
+      l1Dwell: 0,
+      // Level 2 state
+      l2HoveredEdge: -1,
+      // Level 3 state
+      l3Visited: new Uint8Array(TRACE_SEGMENTS),
+      l3VisitedCount: 0,
+      l3LastSeg: -1,
+      l3TracingNow: false,
+      // Shared completion & celebration
+      completed: false,
+      celebrationTimer: 0,
+      particles: [],
+      // Listen-First Lock State
+      isQuestionSpeaking: false,
+      exerciseUnlocked: true,
+      speechSessionId: 0,
+      speechFallbackTimer: null,
+      speechProgressInterval: null,
+      speechStartTime: 0,
+      speechEstDuration: 3000,
+      lastWaitBlipTime: 0,
+      // 2-Second Idle Hint
+      idleMs: 0,
+      hintActive: false,
+      lastHintSpokenAt: 0,
+      // Settings Modal open flag
+      settingsOpen: false,
+      // Timing
+      lastFrameTime: 0
+    };
+
+    function buildShapeGeometry() {
+      const w = state.w;
+      const h = state.h;
+      const cx = w / 2;
+      const bottomPad = state.level === 3 ? 42 : 12;
+      const cy = (h - bottomPad) / 2;
+
+      const scaleFactor = settings.objectSize / 100;
+      const minDim = Math.min(w * 0.78, (h - bottomPad) * 0.78);
+      const maxDim = Math.min(w * 0.88, (h - bottomPad) * 0.86);
+      const baseSize = Math.min(maxDim, Math.max(150, minDim * 0.68 * scaleFactor));
+
+      const shapeType = state.currentShape.type;
+      let pts = [];
+
+      if (shapeType === 'square') {
+        const half = baseSize * 0.46;
+        pts = [
+          { x: cx - half, y: cy - half },
+          { x: cx + half, y: cy - half },
+          { x: cx + half, y: cy + half },
+          { x: cx - half, y: cy + half }
+        ];
+      } else if (shapeType === 'rectangle') {
+        const halfW = Math.min(w * 0.43, baseSize * 0.62);
+        const halfH = Math.min((h - bottomPad) * 0.40, baseSize * 0.38);
+        pts = [
+          { x: cx - halfW, y: cy - halfH },
+          { x: cx + halfW, y: cy - halfH },
+          { x: cx + halfW, y: cy + halfH },
+          { x: cx - halfW, y: cy + halfH }
+        ];
+      } else {
+        // Equilateral-like upright triangle
+        const radius = baseSize * 0.56;
+        const topY = cy - radius * 0.92;
+        const botY = cy + radius * 0.74;
+        const halfBase = radius * 0.96;
+        pts = [
+          { x: cx, y: topY },
+          { x: cx + halfBase, y: botY },
+          { x: cx - halfBase, y: botY }
+        ];
+      }
+
+      state.vertices = pts;
+
+      // Preserve completion status if rebuilding geometry on resize
+      const prevEdges = state.edges;
+      let totalPerim = 0;
+      const newEdges = [];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const sameShapeCount = prevEdges.length === pts.length;
+        newEdges.push({
+          a,
+          b,
+          len,
+          startDist: totalPerim,
+          completed: sameShapeCount ? prevEdges[i].completed : false,
+          dwell: sameShapeCount ? prevEdges[i].dwell : 0
+        });
+        totalPerim += len;
+      }
+
+      state.edges = newEdges;
+      state.totalPerimeter = Math.max(1, totalPerim);
+    }
+
+    // Project a point (px, py) onto the closest point on the polygon perimeter
+    function projectOntoPerimeter(px, py) {
+      let bestDist = Infinity;
+      let bestEdgeIdx = -1;
+      let bestPerimDist = 0;
+      let bestX = 0;
+      let bestY = 0;
+
+      for (let i = 0; i < state.edges.length; i++) {
+        const e = state.edges[i];
+        const dx = e.b.x - e.a.x;
+        const dy = e.b.y - e.a.y;
+        const lenSq = dx * dx + dy * dy || 1;
+        let tProj = ((px - e.a.x) * dx + (py - e.a.y) * dy) / lenSq;
+        tProj = Math.max(0, Math.min(1, tProj));
+        const cx = e.a.x + tProj * dx;
+        const cy = e.a.y + tProj * dy;
+        const d = Math.hypot(px - cx, py - cy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestEdgeIdx = i;
+          bestPerimDist = e.startDist + tProj * e.len;
+          bestX = cx;
+          bestY = cy;
+        }
+      }
+
+      const ratio = (bestPerimDist / state.totalPerimeter) % 1;
+      const segIdx = Math.min(TRACE_SEGMENTS - 1, Math.floor(ratio * TRACE_SEGMENTS));
+
+      return {
+        dist: bestDist,
+        edgeIdx: bestEdgeIdx,
+        perimDist: bestPerimDist,
+        ratio,
+        segIdx,
+        x: bestX,
+        y: bestY
+      };
+    }
+
+    // Get (x, y) point along perimeter for normalized u in [0, 1]
+    function pointAtPerimeterRatio(u) {
+      const target = (((u % 1) + 1) % 1) * state.totalPerimeter;
+      for (let i = 0; i < state.edges.length; i++) {
+        const e = state.edges[i];
+        if (target <= e.startDist + e.len + 0.001 || i === state.edges.length - 1) {
+          const localT = Math.max(0, Math.min(1, (target - e.startDist) / (e.len || 1)));
+          return {
+            x: e.a.x + (e.b.x - e.a.x) * localT,
+            y: e.a.y + (e.b.y - e.a.y) * localT
+          };
+        }
+      }
+      return state.vertices[0] || { x: 0, y: 0 };
+    }
+
+    /* =========================================================================
+     * 6. REALISTIC PROCEDURAL OBJECT RENDERING (HIGH VISUAL ACCESSIBILITY)
+     * ========================================================================= */
+    function getThemePalette() {
+      if (settings.contrast === 'yellow-black') {
+        return {
+          bg: '#000000',
+          fill: '#141414',
+          baseBorder: '#facc15',
+          activeGlow: settings.perimeterColor || '#facc15',
+          doneColor: '#4ade80',
+          nodeFill: '#fef08a',
+          realistic: false
+        };
+      }
+      if (settings.contrast === 'white-navy') {
+        return {
+          bg: '#061539',
+          fill: '#0d2660',
+          baseBorder: '#ffffff',
+          activeGlow: '#38bdf8',
+          doneColor: '#4ade80',
+          nodeFill: '#ffffff',
+          realistic: false
+        };
+      }
+      if (settings.contrast === 'green-black') {
+        return {
+          bg: '#000000',
+          fill: '#051a0c',
+          baseBorder: '#4ade80',
+          activeGlow: '#22c55e',
+          doneColor: '#facc15',
+          nodeFill: '#86efac',
+          realistic: false
+        };
+      }
+      // Realistic mode with strong figure-ground contrast
+      return {
+        bg: '#0b1220',
+        fill: '#1e293b',
+        baseBorder: '#e2e8f0',
+        activeGlow: settings.perimeterColor || '#facc15',
+        doneColor: '#34d399',
+        nodeFill: '#facc15',
+        realistic: true
+      };
+    }
+
+    function tracePolygonPath(pts) {
+      if (!pts.length) return;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      ctx.closePath();
+    }
+
+    function drawRealisticObjectBody(palette) {
+      const pts = state.vertices;
+      if (pts.length < 3) return;
+
+      // Bounding box for procedural gradients/textures
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      pts.forEach(p => {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      });
+      const bw = maxX - minX;
+      const bh = maxY - minY;
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+
+      ctx.save();
+      // Drop shadow for figure-ground depth
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetY = 10;
+      tracePolygonPath(pts);
+      ctx.fillStyle = palette.fill;
+      ctx.fill();
+      ctx.restore();
+
+      if (!palette.realistic) {
+        // High-contrast clean interior with subtle grid lines for orientation
+        ctx.save();
+        tracePolygonPath(pts);
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 2;
+        for (let x = minX; x < maxX; x += 44) {
+          ctx.beginPath(); ctx.moveTo(x, minY); ctx.lineTo(x, maxY); ctx.stroke();
+        }
+        for (let y = minY; y < maxY; y += 44) {
+          ctx.beginPath(); ctx.moveTo(minX, y); ctx.lineTo(maxX, y); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+      }
+
+      // Photorealistic procedural materials clipped to the shape
+      ctx.save();
+      tracePolygonPath(pts);
+      ctx.clip();
+
+      const theme = state.currentShape.theme;
+
+      if (theme === 'wood-frame') {
+        // Rich Walnut Wood Photo Frame with Scenic Landscape Center
+        const woodGrad = ctx.createLinearGradient(minX, minY, maxX, maxY);
+        woodGrad.addColorStop(0, '#8b5a2b');
+        woodGrad.addColorStop(0.5, '#6b3e1b');
+        woodGrad.addColorStop(1, '#4e2a0e');
+        ctx.fillStyle = woodGrad;
+        ctx.fillRect(minX, minY, bw, bh);
+
+        // Subtle wood grain lines
+        ctx.strokeStyle = 'rgba(255, 215, 160, 0.14)';
+        ctx.lineWidth = 2;
+        for (let y = minY; y < maxY; y += 9) {
+          ctx.beginPath();
+          ctx.moveTo(minX, y);
+          ctx.bezierCurveTo(minX + bw * 0.33, y + 3, minX + bw * 0.66, y - 3, maxX, y);
+          ctx.stroke();
+        }
+
+        // Inner mat + scenic photograph
+        const pad = bw * 0.14;
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(minX + pad, minY + pad, bw - pad * 2, bh - pad * 2);
+
+        const picPad = bw * 0.2;
+        const pw = bw - picPad * 2;
+        const ph = bh - picPad * 2;
+        const sky = ctx.createLinearGradient(minX, minY + picPad, minX, minY + picPad + ph);
+        sky.addColorStop(0, '#38bdf8');
+        sky.addColorStop(0.6, '#bae6fd');
+        sky.addColorStop(1, '#22c55e');
+        ctx.fillStyle = sky;
+        ctx.fillRect(minX + picPad, minY + picPad, pw, ph);
+
+        // Realistic sun & layered hills
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(minX + picPad + pw * 0.75, minY + picPad + ph * 0.28, pw * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.moveTo(minX + picPad, minY + picPad + ph);
+        ctx.lineTo(minX + picPad + pw * 0.32, minY + picPad + ph * 0.55);
+        ctx.lineTo(minX + picPad + pw * 0.68, minY + picPad + ph * 0.72);
+        ctx.lineTo(minX + picPad + pw, minY + picPad + ph * 0.48);
+        ctx.lineTo(minX + picPad + pw, minY + picPad + ph);
+        ctx.closePath();
+        ctx.fill();
+      } else if (theme === 'chessboard') {
+        // Polished Wooden Chessboard
+        const cells = 6;
+        const cw = bw / cells;
+        const ch = bh / cells;
+        for (let r = 0; r < cells; r++) {
+          for (let c = 0; c < cells; c++) {
+            ctx.fillStyle = (r + c) % 2 === 0 ? '#f3e5ab' : '#5c3a21';
+            ctx.fillRect(minX + c * cw, minY + r * ch, cw + 1, ch + 1);
+          }
+        }
+        // Subtle glossy sheen
+        const sheen = ctx.createLinearGradient(minX, minY, maxX, maxY);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+        sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+        sheen.addColorStop(1, 'rgba(0,0,0,0.25)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(minX, minY, bw, bh);
+      } else if (theme === 'blackboard') {
+        // Realistic Classroom Chalkboard with Wooden Frame Rim
+        ctx.fillStyle = '#7c4a21';
+        ctx.fillRect(minX, minY, bw, bh);
+        const rim = Math.min(bw, bh) * 0.08;
+        const slate = ctx.createRadialGradient(cx, cy, 20, cx, cy, bw * 0.7);
+        slate.addColorStop(0, '#1e4635');
+        slate.addColorStop(1, '#10281e');
+        ctx.fillStyle = slate;
+        ctx.fillRect(minX + rim, minY + rim, bw - rim * 2, bh - rim * 2);
+
+        // Chalk dust smudge & math formula
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.font = `900 ${Math.round(bh * 0.18)}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('周界 Perimeter', cx, cy);
+      } else if (theme === 'chocolate') {
+        // Realistic Molded Dark Chocolate Bar
+        const choc = ctx.createLinearGradient(minX, minY, maxX, maxY);
+        choc.addColorStop(0, '#5a2d16');
+        choc.addColorStop(1, '#36190a');
+        ctx.fillStyle = choc;
+        ctx.fillRect(minX, minY, bw, bh);
+
+        const cols = 4, rows = 2;
+        const cw = bw / cols, ch = bh / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x0 = minX + c * cw + 10;
+            const y0 = minY + r * ch + 10;
+            const w0 = cw - 20;
+            const h0 = ch - 20;
+            ctx.fillStyle = '#6f381c';
+            ctx.fillRect(x0, y0, w0, h0);
+            ctx.strokeStyle = 'rgba(255, 220, 180, 0.25)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x0, y0, w0, h0);
+          }
+        }
+      } else if (theme === 'road-sign') {
+        // Reflective Road Warning Sign
+        const signGrad = ctx.createLinearGradient(minX, minY, maxX, maxY);
+        signGrad.addColorStop(0, '#fde047');
+        signGrad.addColorStop(1, '#eab308');
+        ctx.fillStyle = signGrad;
+        ctx.fillRect(minX, minY, bw, bh);
+
+        // Inner red warning triangle border
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = Math.max(12, bw * 0.06);
+        ctx.lineJoin = 'round';
+        tracePolygonPath(pts);
+        ctx.stroke();
+
+        // Bold Exclamation Mark
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `900 ${Math.round(bh * 0.44)}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', cx, cy + bh * 0.12);
+      } else {
+        // Wooden Set Square Ruler
+        const ruler = ctx.createLinearGradient(minX, minY, maxX, maxY);
+        ruler.addColorStop(0, '#e5b87b');
+        ruler.addColorStop(1, '#b67d3d');
+        ctx.fillStyle = ruler;
+        ctx.fillRect(minX, minY, bw, bh);
+
+        // Inner triangular cutout
+        ctx.fillStyle = palette.bg;
+        ctx.beginPath();
+        ctx.moveTo(cx, minY + bh * 0.42);
+        ctx.lineTo(cx + bw * 0.2, maxY - bh * 0.2);
+        ctx.lineTo(cx - bw * 0.2, maxY - bh * 0.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#6b4219';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    /* =========================================================================
+     * 7. CELEBRATION PARTICLES
+     * ========================================================================= */
+    function spawnCelebrationParticles() {
+      const colors = ['#facc15', '#38bdf8', '#4ade80', '#f472b6', '#fb923c', '#ffffff'];
+      for (let i = 0; i < 65; i++) {
+        const pt = pointAtPerimeterRatio(Math.random());
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2.5 + Math.random() * 6.5;
+        state.particles.push({
+          x: pt.x,
+          y: pt.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2,
+          size: 5 + Math.random() * 9,
+          color: colors[i % colors.length],
+          life: 1.0
+        });
+      }
+    }
+
+    function updateAndDrawParticles() {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.14;
+        p.life -= 0.015;
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    /* =========================================================================
+     * 8. MAIN CANVAS RENDERING (LEVELS 1, 2, 3 + HINTS + LOCK OVERLAY)
+     * ========================================================================= */
+    function renderCanvas(now) {
+      const w = state.w;
+      const h = state.h;
+      const palette = getThemePalette();
+      const pulse = 0.5 + 0.5 * Math.sin(now / 220);
+
+      // Clear background
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle radial spotlight behind shape for figure-ground separation
+      const spot = ctx.createRadialGradient(w / 2, h / 2, 30, w / 2, h / 2, Math.max(w, h) * 0.55);
+      spot.addColorStop(0, 'rgba(56, 189, 248, 0.12)');
+      spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, 0, w, h);
+
+      // Draw realistic or high-contrast shape body
+      drawRealisticObjectBody(palette);
+
+      // Strong dark outer halo around perimeter for crisp visibility
+      ctx.save();
+      tracePolygonPath(state.vertices);
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
+      ctx.lineWidth = Math.max(16, settings.pathWidth * 0.42);
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+
+      // ----- LEVEL 1: INTERSECT THE PERIMETER -----
+      if (state.level === 1) {
+        const ratio = Math.min(1, state.l1Dwell / (settings.dwellTime * 1000));
+        const baseW = Math.max(10, settings.pathWidth * 0.28);
+
+        // Base perimeter ring
+        ctx.save();
+        tracePolygonPath(state.vertices);
+        ctx.strokeStyle = state.completed ? palette.doneColor : palette.baseBorder;
+        ctx.lineWidth = baseW;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // 2-Second Idle Shining Hint Glow
+        if (state.hintActive && !state.completed) {
+          ctx.shadowColor = palette.activeGlow;
+          ctx.shadowBlur = 22 + pulse * 30;
+          ctx.strokeStyle = palette.activeGlow;
+          ctx.lineWidth = baseW + 6 + pulse * 8;
+          ctx.setLineDash([22, 14]);
+          ctx.lineDashOffset = -(now / 18);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Filling progress glow along the entire perimeter as student dwells
+        if (ratio > 0 || state.completed) {
+          const drawRatio = state.completed ? 1 : ratio;
+          const totalLen = state.totalPerimeter;
+          ctx.shadowColor = state.completed ? palette.doneColor : palette.activeGlow;
+          ctx.shadowBlur = 26;
+          ctx.strokeStyle = state.completed ? palette.doneColor : palette.activeGlow;
+          ctx.lineWidth = baseW + 6;
+          ctx.setLineDash([totalLen * drawRatio, totalLen]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+
+      // ----- LEVEL 2: FIND EVERY INDIVIDUAL EDGE -----
+      if (state.level === 2) {
+        const edgeW = Math.max(12, settings.pathWidth * 0.3);
+
+        // Find first uncompleted edge for shining hint
+        const firstIncomplete = state.edges.findIndex(e => !e.completed);
+
+        state.edges.forEach((e, idx) => {
+          const isHovered = state.l2HoveredEdge === idx && !e.completed && state.exerciseUnlocked;
+          const dwellRatio = Math.min(1, e.dwell / (settings.dwellTime * 1000));
+          const midX = (e.a.x + e.b.x) / 2;
+          const midY = (e.a.y + e.b.y) / 2;
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(e.a.x, e.a.y);
+          ctx.lineTo(e.b.x, e.b.y);
+
+          if (e.completed) {
+            ctx.shadowColor = palette.doneColor;
+            ctx.shadowBlur = 24;
+            ctx.strokeStyle = palette.doneColor;
+            ctx.lineWidth = edgeW + 4;
+            ctx.stroke();
+          } else {
+            // Uncompleted edge
+            ctx.strokeStyle = isHovered ? '#38bdf8' : palette.baseBorder;
+            ctx.lineWidth = isHovered ? edgeW + 5 : edgeW;
+            ctx.stroke();
+
+            // 2-second idle hint shines on uncompleted edges
+            if (state.hintActive && (idx === firstIncomplete || firstIncomplete === -1)) {
+              ctx.shadowColor = palette.activeGlow;
+              ctx.shadowBlur = 24 + pulse * 26;
+              ctx.strokeStyle = palette.activeGlow;
+              ctx.lineWidth = edgeW + 6 + pulse * 6;
+              ctx.stroke();
+            }
+
+            // Active dwell filling bar along this edge
+            if (dwellRatio > 0) {
+              ctx.shadowColor = palette.activeGlow;
+              ctx.shadowBlur = 22;
+              ctx.strokeStyle = palette.activeGlow;
+              ctx.lineWidth = edgeW + 7;
+              ctx.beginPath();
+              ctx.moveTo(e.a.x, e.a.y);
+              ctx.lineTo(
+                e.a.x + (e.b.x - e.a.x) * dwellRatio,
+                e.a.y + (e.b.y - e.a.y) * dwellRatio
+              );
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          // Edge Number / Checkmark Badge at Edge Midpoint
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(midX, midY, 22, 0, Math.PI * 2);
+          ctx.fillStyle = e.completed ? palette.doneColor : (isHovered ? palette.activeGlow : '#0f172a');
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+
+          ctx.fillStyle = e.completed || isHovered ? '#020617' : '#ffffff';
+          ctx.font = '900 20px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(e.completed ? '✓' : String(idx + 1), midX, midY + 1);
+          ctx.restore();
+        });
+
+        // Prominent corner vertex nodes to show where edges divide
+        state.vertices.forEach(v => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(v.x, v.y, 13, 0, Math.PI * 2);
+          ctx.fillStyle = palette.nodeFill;
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#020617';
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      // ----- LEVEL 3: CONTINUOUSLY TRACE ONE FULL ROUND -----
+      if (state.level === 3) {
+        const trackW = settings.pathWidth;
+
+        // Wide translucent guide corridor showing adjustable moving path width!
+        ctx.save();
+        tracePolygonPath(state.vertices);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.20)';
+        ctx.lineWidth = trackW;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Guide dashed center line
+        ctx.strokeStyle = palette.baseBorder;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([14, 12]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Draw every visited micro-segment as a continuous glowing path!
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = state.completed ? palette.doneColor : palette.activeGlow;
+        ctx.shadowColor = state.completed ? palette.doneColor : palette.activeGlow;
+        ctx.shadowBlur = 22;
+        ctx.lineWidth = Math.max(14, trackW * 0.62);
+
+        for (let i = 0; i < TRACE_SEGMENTS; i++) {
+          if (!state.l3Visited[i]) continue;
+          const p1 = pointAtPerimeterRatio(i / TRACE_SEGMENTS);
+          const p2 = pointAtPerimeterRatio((i + 1.15) / TRACE_SEGMENTS);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 2-Second Idle Shining Target Beacon on next unvisited segment
+        if (state.hintActive && !state.completed) {
+          let nextSeg = 0;
+          const startIdx = state.l3LastSeg >= 0 ? state.l3LastSeg : 0;
+          for (let offset = 0; offset < TRACE_SEGMENTS; offset++) {
+            const candidate = (startIdx + offset) % TRACE_SEGMENTS;
+            if (!state.l3Visited[candidate]) {
+              nextSeg = candidate;
+              break;
+            }
+          }
+          const beacon = pointAtPerimeterRatio((nextSeg + 0.5) / TRACE_SEGMENTS);
+          ctx.save();
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 32;
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.85)';
+          ctx.beginPath();
+          ctx.arc(beacon.x, beacon.y, 18 + pulse * 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Live Percentage Badge inside the center of the shape
+        const pct = Math.min(100, Math.round((state.l3VisitedCount / TRACE_SEGMENTS) * 100));
+        ctx.save();
+        const cx = w / 2;
+        const cy = (h - 42) / 2;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+        ctx.strokeStyle = state.completed ? palette.doneColor : '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(cx - 72, cy - 34, 144, 68, 22);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = state.completed ? palette.doneColor : '#ffffff';
+        ctx.font = '900 32px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${pct}%`, cx, cy + 1);
+        ctx.restore();
+      }
+
+      // Draw celebration particles on top
+      updateAndDrawParticles();
+
+      // Frosted/Locked Visual Preview Overlay while Question is Speaking
+      if (state.started && !state.exerciseUnlocked) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+        ctx.fillRect(0, 0, w, h);
+
+        // Lock & Headphones badge in center of shape
+        const cx = w / 2;
+        const cy = h / 2;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#facc15';
+        ctx.font = '900 36px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🎧', cx, cy + 2);
+        ctx.restore();
+      }
+    }
+
+    /* =========================================================================
+     * 9. INTERACTION, DWELL ENGINE & 2-SECOND IDLE HINT LOGIC
+     * ========================================================================= */
+    function updateButtonDwell(dtMs) {
+      if (state.clientX < 0 || state.clientY < 0) {
+        state.hoveredBtn = null;
+        state.btnDwellMs = 0;
+        return false;
+      }
+
+      const el = document.elementFromPoint(state.clientX, state.clientY);
+      const btn = el ? el.closest('[data-dwell-btn="true"]') : null;
+
+      // Clear previous hover highlight
+      document.querySelectorAll('.gaze-hovered').forEach(b => {
+        if (b !== btn) b.classList.remove('gaze-hovered');
+      });
+
+      if (btn && btn.offsetParent !== null) {
+        btn.classList.add('gaze-hovered');
+        if (state.hoveredBtn !== btn) {
+          state.hoveredBtn = btn;
+          state.btnDwellMs = 0;
+        } else {
+          state.btnDwellMs += dtMs;
+          const dwellTargetMs = Math.max(600, Math.min(2200, settings.dwellTime * 900));
+          const ratio = state.btnDwellMs / dwellTargetMs;
+          if (ratio > 0.2) sfx.playDwellTick(Math.min(1, ratio));
+          if (state.btnDwellMs >= dwellTargetMs) {
+            state.btnDwellMs = 0;
+            sfx.playButtonPop();
+            btn.click();
+          }
+        }
+        return true;
+      } else {
+        state.hoveredBtn = null;
+        state.btnDwellMs = 0;
+        return false;
+      }
+    }
+
+    function markTraceSpan(segA, segB) {
+      if (segA < 0) {
+        if (!state.l3Visited[segB]) {
+          state.l3Visited[segB] = 1;
+          state.l3VisitedCount++;
+        }
+        return;
+      }
+      // Compute shortest circular arc between segA and segB so fast eye sweeps stay continuous
+      let diff = segB - segA;
+      if (diff > TRACE_SEGMENTS / 2) diff -= TRACE_SEGMENTS;
+      if (diff < -TRACE_SEGMENTS / 2) diff += TRACE_SEGMENTS;
+
+      if (Math.abs(diff) <= 14) {
+        const steps = Math.abs(diff);
+        const dir = diff >= 0 ? 1 : -1;
+        for (let s = 0; s <= steps; s++) {
+          const idx = ((segA + s * dir) % TRACE_SEGMENTS + TRACE_SEGMENTS) % TRACE_SEGMENTS;
+          if (!state.l3Visited[idx]) {
+            state.l3Visited[idx] = 1;
+            state.l3VisitedCount++;
+          }
+        }
+      } else {
+        if (!state.l3Visited[segB]) {
+          state.l3Visited[segB] = 1;
+          state.l3VisitedCount++;
+        }
+      }
+    }
+
+    function updateGameplay(dtMs, now) {
+      if (!state.started || state.settingsOpen) {
+        sfx.stopTraceAudio();
+        return;
+      }
+
+      if (state.completed) {
+        sfx.stopTraceAudio();
+        state.celebrationTimer += dtMs;
+        if (state.celebrationTimer >= 3200) {
+          nextRoundAuto();
+        }
+        return;
+      }
+
+      const proj = projectOntoPerimeter(state.canvasX, state.canvasY);
+      const tolerance = settings.pathWidth * 0.62 + 14;
+      const onPerimeter = proj.dist <= tolerance && state.canvasX >= 0 && state.canvasY >= 0;
+
+      // ---- ENFORCE LISTEN-FIRST LOCK STATE ----
+      if (!state.exerciseUnlocked) {
+        state.isHoveringTarget = false;
+        state.idleMs = 0;
+        state.hintActive = false;
+        sfx.stopTraceAudio();
+
+        // Gentle visual pulse & wait blip if student touches perimeter while listening
+        if (onPerimeter && now - state.lastWaitBlipTime > 1200) {
+          state.lastWaitBlipTime = now;
+          sfx.playWaitBlip();
+          const banner = document.getElementById('listeningBanner');
+          const subTxt = document.getElementById('listeningSubText');
+          subTxt.textContent = t('⏳ 請等題目讀完再開始！', '⏳ Please wait for the question to finish!');
+          banner.classList.remove('wait-pulse');
+          void banner.offsetWidth; // trigger reflow
+          banner.classList.add('wait-pulse');
+        }
+        return;
+      }
+
+      let validIntersection = false;
+
+      if (state.level === 1) {
+        if (onPerimeter) {
+          validIntersection = true;
+          state.l1Dwell += dtMs;
+          const ratio = Math.min(1, state.l1Dwell / (settings.dwellTime * 1000));
+          sfx.playDwellTick(ratio);
+          updateStatusPill(`${Math.round(ratio * 100)}%`);
+          if (ratio >= 1) {
+            completeCurrentExercise();
+          }
+        } else {
+          // Gentle decay instead of sudden reset for low-vision gaze stability
+          state.l1Dwell = Math.max(0, state.l1Dwell - dtMs * 0.45);
+          const ratio = Math.min(1, state.l1Dwell / (settings.dwellTime * 1000));
+          updateStatusPill(`${Math.round(ratio * 100)}%`);
+        }
+      } else if (state.level === 2) {
+        if (onPerimeter && proj.edgeIdx >= 0 && !state.edges[proj.edgeIdx].completed) {
+          validIntersection = true;
+          state.l2HoveredEdge = proj.edgeIdx;
+          const edge = state.edges[proj.edgeIdx];
+          edge.dwell += dtMs;
+          const ratio = Math.min(1, edge.dwell / (settings.dwellTime * 1000));
+          sfx.playDwellTick(ratio);
+
+          if (ratio >= 1) {
+            edge.completed = true;
+            sfx.playEdgeFound(proj.edgeIdx);
+            const doneCount = state.edges.filter(e => e.completed).length;
+            updateStatusPill(`${doneCount} / ${state.edges.length}`);
+            if (doneCount >= state.edges.length) {
+              completeCurrentExercise();
+            } else {
+              speakText(`找到第 ${proj.edgeIdx + 1} 條邊！`, `Found edge ${proj.edgeIdx + 1}!`);
+            }
+          }
+        } else {
+          state.l2HoveredEdge = -1;
+          state.edges.forEach(e => {
+            if (!e.completed) {
+              e.dwell = Math.max(0, e.dwell - dtMs * 0.35);
+            }
+          });
+        }
+      } else if (state.level === 3) {
+        if (onPerimeter) {
+          validIntersection = true;
+          state.l3TracingNow = true;
+          markTraceSpan(state.l3LastSeg, proj.segIdx);
+          state.l3LastSeg = proj.segIdx;
+
+          const ratio = state.l3VisitedCount / TRACE_SEGMENTS;
+          sfx.updateTraceAudio(true, ratio);
+          updateStatusPill(`${Math.min(100, Math.round(ratio * 100))}%`);
+
+          if (ratio >= 0.94) {
+            state.l3Visited.fill(1);
+            state.l3VisitedCount = TRACE_SEGMENTS;
+            sfx.stopTraceAudio();
+            completeCurrentExercise();
+          }
+        } else {
+          state.l3TracingNow = false;
+          state.l3LastSeg = -1;
+          sfx.stopTraceAudio();
+        }
+      }
+
+      state.isHoveringTarget = validIntersection;
+
+      // ---- 2-SECOND IDLE SHINING HINT & SPOKEN AUDIO CUE ----
+      if (validIntersection) {
+        state.idleMs = 0;
+        state.hintActive = false;
+        document.getElementById('promptStrip').classList.remove('hint-glow-bar');
+      } else {
+        state.idleMs += dtMs;
+        if (state.idleMs >= 2000) {
+          if (!state.hintActive) {
+            state.hintActive = true;
+            document.getElementById('promptStrip').classList.add('hint-glow-bar');
+          }
+          if (now - state.lastHintSpokenAt >= 6800) {
+            state.lastHintSpokenAt = now;
+            speakIdleHint();
+          }
+        }
+      }
+    }
+
+    function speakIdleHint() {
+      if (state.level === 1) {
+        speakText('睇下閃閃發光嘅邊界，用眼睛望住周界呀！', 'Look at the shining outline! Keep your eyes on the perimeter!');
+      } else if (state.level === 2) {
+        const nextIdx = state.edges.findIndex(e => !e.completed);
+        const num = nextIdx >= 0 ? nextIdx + 1 : 1;
+        speakText(`望住發光嘅第 ${num} 條邊啦！`, `Look at shining edge number ${num}!`);
+      } else {
+        speakText('跟住發光嘅黃色波點，沿住周界走一圈！', 'Follow the glowing yellow dot around the perimeter!');
+      }
+    }
+
+    function completeCurrentExercise() {
+      state.completed = true;
+      state.celebrationTimer = 0;
+      state.hintActive = false;
+      document.getElementById('promptStrip').classList.remove('hint-glow-bar');
+
+      sfx.playVictory();
+      spawnCelebrationParticles();
+
+      const banner = document.getElementById('celebrationBanner');
+      if (state.level === 1) {
+        banner.textContent = t('🎉 太棒了！你認識了周界！', '🎉 Awesome! You found the Perimeter!');
+        speakText('太棒了！你成功搵到圖形嘅周界！', 'Awesome! You found the perimeter!');
+      } else if (state.level === 2) {
+        banner.textContent = t('🌟 勁呀！你找出了全部邊！', '🌟 Amazing! You found every edge!');
+        speakText('勁呀！你搵齊晒所有邊，組成咗周界！', 'Amazing! You found every single edge of the perimeter!');
+      } else {
+        banner.textContent = t('🏆 滿分！你沿周界走完一圈！', '🏆 Bravo! One full round around the perimeter!');
+        speakText('滿分！你沿住周界成功走完一圈！', 'Bravo! You traced one full round around the perimeter!');
+      }
+      banner.classList.remove('hidden');
+    }
+
+    function nextRoundAuto() {
+      document.getElementById('celebrationBanner').classList.add('hidden');
+      pickNextShape();
+      resetRoundState();
+      speakCurrentPrompt();
+    }
+
+    /* =========================================================================
+     * 10. LEVEL & SHAPE MANAGEMENT
+     * ========================================================================= */
+    function pickNextShape() {
+      // Pick a different shape type than the previous one for variety
+      const currentType = state.currentShape.type;
+      const candidates = SHAPE_CATALOG
+        .map((s, idx) => ({ s, idx }))
+        .filter(item => item.s.type !== currentType);
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      state.shapeIndex = chosen ? chosen.idx : (state.shapeIndex + 1) % SHAPE_CATALOG.length;
+      state.currentShape = SHAPE_CATALOG[state.shapeIndex];
+    }
+
+    function resetRoundState() {
+      state.completed = false;
+      state.celebrationTimer = 0;
+      state.l1Dwell = 0;
+      state.l2HoveredEdge = -1;
+      state.l3Visited.fill(0);
+      state.l3VisitedCount = 0;
+      state.l3LastSeg = -1;
+      state.l3TracingNow = false;
+      state.idleMs = 0;
+      state.hintActive = false;
+      state.lastHintSpokenAt = performance.now();
+      state.edges = [];
+
+      document.getElementById('celebrationBanner').classList.add('hidden');
+      document.getElementById('promptStrip').classList.remove('hint-glow-bar');
+
+      buildShapeGeometry();
+      updateUIForLevelAndShape();
+    }
+
+    function setLevel(lvl) {
+      state.level = lvl;
+      pickNextShape();
+      resetRoundState();
+      if (state.started) {
+        speakCurrentPrompt();
+      }
+    }
+
+    function updateStatusPill(valText) {
+      const pill = document.getElementById('statusPill');
+      pill.textContent = `${t('進度', 'Progress')}: ${valText}`;
+    }
+
+    function updateUIForLevelAndShape() {
+      // Highlight active top step button
+      [1, 2, 3].forEach(lvl => {
+        const btn = document.getElementById(`navLvl${lvl}`);
+        const labels = {
+          1: t('1. 認識周界', '1. Perimeter'),
+          2: t('2. 找出每條邊', '2. Find Edges'),
+          3: t('3. 沿周界走一圈', '3. Trace Round')
+        };
+        btn.textContent = labels[lvl];
+        if (lvl === state.level) {
+          btn.className = 'gaze-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl font-black text-sm sm:text-lg bg-amber-400 text-slate-950 border-white';
+        } else {
+          btn.className = 'gaze-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl font-black text-sm sm:text-lg bg-slate-800 text-slate-100 border-slate-500';
+        }
+      });
+
+      // Shape badge & prompt text
+      const s = state.currentShape;
+      document.getElementById('shapeBadge').textContent = t(`${s.zhName}（${s.zhObj}）`, `${s.enName} (${s.enObj})`);
+
+      const promptEl = document.getElementById('promptText');
+      if (state.level === 1) {
+        promptEl.textContent = t(
+          `請用眼動游標望住${s.zhName}的周界（維持 ${settings.dwellTime.toFixed(1)} 秒）`,
+          `Hold cursor on the ${s.enName}'s perimeter (${settings.dwellTime.toFixed(1)}s)`
+        );
+        updateStatusPill('0%');
+      } else if (state.level === 2) {
+        promptEl.textContent = t(
+          `這個${s.zhName}有 ${state.edges.length} 條邊，請逐一望住每條邊！`,
+          `This ${s.enName} has ${state.edges.length} edges. Look at each edge!`
+        );
+        updateStatusPill(`0 / ${state.edges.length}`);
+      } else {
+        promptEl.textContent = t(
+          `請沿著${s.zhName}的周界走完一圈！`,
+          `Follow the ${s.enName}'s perimeter for one full round!`
+        );
+        updateStatusPill('0%');
+      }
+
+      // Show Level 3 Path Width Quick Bar only in Level 3
+      const quickBar = document.getElementById('pathWidthQuickBar');
+      if (state.level === 3) {
+        quickBar.classList.remove('hidden');
+      } else {
+        quickBar.classList.add('hidden');
+      }
+
+      // Utility button labels
+      document.getElementById('btnReplayAudio').textContent = t('🔊 重播', '🔊 Replay');
+      document.getElementById('btnNextShape').textContent = t('🔄 換圖形', '🔄 Next');
+      document.getElementById('btnOpenSettings').textContent = t('⚙️ 設定', '⚙️ Settings');
+      document.getElementById('quickWidthLabel').textContent = t('🛣️ 路徑闊度:', '🛣️ Path Width:');
+    }
+
+    function speakCurrentPrompt() {
+      const s = state.currentShape;
+      if (state.level === 1) {
+        speakQuestionWithLock(
+          `第1關，這是${s.zhName}的${s.zhObj}。請用眼睛望住圖形的周界！`,
+          `Level 1. This is a ${s.enName} ${s.enObj}. Look at the perimeter!`
+        );
+      } else if (state.level === 2) {
+        speakQuestionWithLock(
+          `第2關，這是${s.zhName}，一共有 ${state.edges.length} 條邊。請逐一望住每條邊！`,
+          `Level 2. This ${s.enName} has ${state.edges.length} edges. Find every edge!`
+        );
+      } else {
+        speakQuestionWithLock(
+          `第3關，請沿著${s.zhName}的周界，用眼睛走完一圈！`,
+          `Level 3. Follow the ${s.enName}'s perimeter for one full round!`
+        );
+      }
+    }
+
+    /* =========================================================================
+     * 11. CUSTOM EYE CURSOR VISUALS & POINTER/TOUCH TRACKING
+     * ========================================================================= */
+    const eyeCursorEl = document.getElementById('eyeCursor');
+    const eyeDwellRing = document.getElementById('eyeDwellRing');
+    const eyeIris = document.getElementById('eyeIris');
+    const eyePupil = document.getElementById('eyePupil');
+
+    function updatePointerCoords(clientX, clientY) {
+      state.clientX = clientX;
+      state.clientY = clientY;
+
+      const rect = canvas.getBoundingClientRect();
+      state.canvasX = clientX - rect.left;
+      state.canvasY = clientY - rect.top;
+
+      eyeCursorEl.style.left = `${clientX}px`;
+      eyeCursorEl.style.top = `${clientY}px`;
+      eyeCursorEl.classList.add('visible');
+    }
+
+    function updateEyeCursorVisuals() {
+      let progress = 0;
+      let activeHover = false;
+
+      // Listening Mode on Eye Cursor
+      if (state.started && state.isQuestionSpeaking && !state.hoveredBtn) {
+        eyeCursorEl.classList.add('listening');
+        eyeCursorEl.classList.remove('hovering');
+        eyeDwellRing.style.strokeDashoffset = RING_CIRCUMFERENCE;
+        eyeIris.setAttribute('r', '12');
+        eyeIris.setAttribute('fill', '#f59e0b');
+        eyePupil.setAttribute('r', '5.5');
+        return;
+      } else {
+        eyeCursorEl.classList.remove('listening');
+      }
+
+      if (state.hoveredBtn) {
+        const dwellTargetMs = Math.max(600, Math.min(2200, settings.dwellTime * 900));
+        progress = Math.min(1, state.btnDwellMs / dwellTargetMs);
+        activeHover = true;
+      } else if (state.isHoveringTarget) {
+        activeHover = true;
+        if (state.level === 1) {
+          progress = Math.min(1, state.l1Dwell / (settings.dwellTime * 1000));
+        } else if (state.level === 2 && state.l2HoveredEdge >= 0) {
+          progress = Math.min(1, state.edges[state.l2HoveredEdge].dwell / (settings.dwellTime * 1000));
+        } else if (state.level === 3) {
+          progress = state.l3VisitedCount / TRACE_SEGMENTS;
+        }
+      }
+
+      if (activeHover) {
+        eyeCursorEl.classList.add('hovering');
+        eyeIris.setAttribute('r', '14.5');
+        eyeIris.setAttribute('fill', '#38bdf8');
+        eyePupil.setAttribute('r', '6.5');
+      } else {
+        eyeCursorEl.classList.remove('hovering');
+        eyeIris.setAttribute('r', '12');
+        eyeIris.setAttribute('fill', '#0284c7');
+        eyePupil.setAttribute('r', '5.5');
+      }
+
+      const offset = RING_CIRCUMFERENCE * (1 - progress);
+      eyeDwellRing.style.strokeDashoffset = offset;
+      eyeDwellRing.setAttribute('stroke', progress >= 0.95 ? '#4ade80' : '#facc15');
+    }
+
+    window.addEventListener('mousemove', e => {
+      updatePointerCoords(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener('touchstart', e => {
+      if (e.touches && e.touches.length > 0) {
+        updatePointerCoords(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', e => {
+      if (e.touches && e.touches.length > 0) {
+        updatePointerCoords(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      state.l3TracingNow = false;
+      sfx.stopTraceAudio();
+    }, { passive: true });
+
+    /* =========================================================================
+     * 12. SETTINGS UI SYNC & EVENT HANDLERS
+     * ========================================================================= */
+    function applyThemeAndSettingsUI() {
+      // Sliders & labels
+      document.getElementById('rngDwellTime').value = settings.dwellTime;
+      document.getElementById('valDwellTime').textContent = `${settings.dwellTime.toFixed(1)}s`;
+
+      document.getElementById('rngPathWidth').value = settings.pathWidth;
+      document.getElementById('valPathWidth').textContent = `${settings.pathWidth} px`;
+
+      document.getElementById('rngObjectSize').value = settings.objectSize;
+      document.getElementById('valObjectSize').textContent = `${settings.objectSize}%`;
+
+      document.getElementById('rngVolume').value = settings.volume;
+      document.getElementById('valVolume').textContent = `${Math.round(settings.volume * 100)}%`;
+
+      document.getElementById('clrPerimeter').value = settings.perimeterColor;
+
+      // Sound Toggle
+      const sndBtn = document.getElementById('btnToggleSound');
+      sndBtn.textContent = settings.soundOn ? '🔊 開啟 / ON' : '🔇 靜音 / OFF';
+      sndBtn.className = settings.soundOn
+        ? 'gaze-btn px-4 py-2 rounded-xl bg-emerald-600 border-white font-black text-white'
+        : 'gaze-btn px-4 py-2 rounded-xl bg-rose-700 border-slate-400 font-black text-white';
+
+      // Listen-First Toggle
+      const lfBtn = document.getElementById('btnToggleListenFirst');
+      if (lfBtn) {
+        lfBtn.textContent = settings.listenFirst ? '🔒 開啟 / ON' : '🔓 關閉 / OFF';
+        lfBtn.className = settings.listenFirst
+          ? 'gaze-btn px-5 py-2.5 rounded-xl bg-emerald-600 border-white font-black text-base text-white'
+          : 'gaze-btn px-5 py-2.5 rounded-xl bg-slate-700 border-slate-400 font-black text-base text-white';
+      }
+
+      // Contrast Buttons
+      document.querySelectorAll('.contrast-btn').forEach(btn => {
+        const active = btn.dataset.contrast === settings.contrast;
+        btn.style.outline = active ? '4px solid #38bdf8' : 'none';
+      });
+
+      // SFX Theme Buttons
+      document.querySelectorAll('.sfx-btn').forEach(btn => {
+        const active = btn.dataset.sfx === settings.sfxTheme;
+        btn.classList.toggle('bg-purple-700', active);
+        btn.classList.toggle('border-white', active);
+        btn.classList.toggle('bg-slate-900', !active);
+        btn.classList.toggle('border-slate-500', !active);
+      });
+
+      // UI Lang Buttons
+      document.querySelectorAll('.uilang-btn').forEach(btn => {
+        const active = btn.dataset.uilang === settings.uiLang;
+        btn.classList.toggle('bg-cyan-600', active);
+        btn.classList.toggle('border-white', active);
+        btn.classList.toggle('bg-slate-900', !active);
+        btn.classList.toggle('border-slate-500', !active);
+      });
+
+      // Voice Lang Buttons
+      document.querySelectorAll('.voicelang-btn').forEach(btn => {
+        const active = btn.dataset.voicelang === settings.voiceLang;
+        btn.classList.toggle('bg-amber-500', active);
+        btn.classList.toggle('text-slate-950', active);
+        btn.classList.toggle('border-white', active);
+        btn.classList.toggle('bg-slate-900', !active);
+        btn.classList.toggle('text-white', !active);
+        btn.classList.toggle('border-slate-500', !active);
+      });
+
+      // Sync quick width pills
+      document.querySelectorAll('.width-pill').forEach(btn => {
+        const wVal = Number(btn.dataset.width);
+        const active = Math.abs(settings.pathWidth - wVal) <= 10;
+        btn.className = active
+          ? 'width-pill gaze-btn px-3 py-1.5 rounded-xl bg-cyan-400 border-white text-slate-950 font-black text-sm'
+          : 'width-pill gaze-btn px-3 py-1.5 rounded-xl bg-slate-800 border-slate-500 text-white font-black text-sm';
+      });
+
+      // Top lang badge
+      const langMap = { bilingual: '🌐 中/EN', zh: '🌐 中文', en: '🌐 EN' };
+      document.getElementById('btnLangCycle').textContent = langMap[settings.uiLang] || '🌐 中/EN';
+
+      buildShapeGeometry();
+      updateUIForLevelAndShape();
+    }
+
+    function bindEvents() {
+      // Start Game
+      document.getElementById('btnStartGame').addEventListener('click', () => {
+        sfx.unlock();
+        sfx.playButtonPop();
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.body.classList.add('custom-cursor-active');
+        state.started = true;
+        resizeCanvas();
+        resetRoundState();
+        speakCurrentPrompt();
+      });
+
+      // Top Level Navigation
+      [1, 2, 3].forEach(lvl => {
+        document.getElementById(`navLvl${lvl}`).addEventListener('click', () => {
+          sfx.unlock();
+          sfx.playButtonPop();
+          setLevel(lvl);
+        });
+      });
+
+      // Replay Audio (also re-engages Listen-First lock if enabled)
+      document.getElementById('btnReplayAudio').addEventListener('click', () => {
+        sfx.unlock();
+        sfx.playButtonPop();
+        speakCurrentPrompt();
+      });
+
+      // Next Shape
+      document.getElementById('btnNextShape').addEventListener('click', () => {
+        sfx.unlock();
+        sfx.playButtonPop();
+        pickNextShape();
+        resetRoundState();
+        if (state.started) speakCurrentPrompt();
+      });
+
+      // Cycle UI Language
+      document.getElementById('btnLangCycle').addEventListener('click', () => {
+        sfx.unlock();
+        sfx.playButtonPop();
+        const order = ['bilingual', 'zh', 'en'];
+        const nextIdx = (order.indexOf(settings.uiLang) + 1) % order.length;
+        settings.uiLang = order[nextIdx];
+        saveSettings();
+        applyThemeAndSettingsUI();
+      });
+
+      // Open / Close Settings
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        sfx.unlock();
+        sfx.playButtonPop();
+        sfx.stopTraceAudio();
+        state.settingsOpen = true;
+        document.getElementById('settingsModal').classList.remove('hidden');
+      });
+
+      document.getElementById('btnCloseSettings').addEventListener('click', () => {
+        sfx.playButtonPop();
+        state.settingsOpen = false;
+        document.getElementById('settingsModal').classList.add('hidden');
+      });
+
+      // Listen-First Toggle
+      document.getElementById('btnToggleListenFirst').addEventListener('click', () => {
+        settings.listenFirst = !settings.listenFirst;
+        saveSettings();
+        applyThemeAndSettingsUI();
+        if (!settings.listenFirst && state.isQuestionSpeaking) {
+          unlockExerciseAfterSpeech(state.speechSessionId, false);
+        }
+      });
+
+      // Sliders
+      document.getElementById('rngDwellTime').addEventListener('input', e => {
+        settings.dwellTime = parseFloat(e.target.value);
+        saveSettings();
+        applyThemeAndSettingsUI();
+      });
+
+      document.getElementById('rngPathWidth').addEventListener('input', e => {
+        settings.pathWidth = parseInt(e.target.value, 10);
+        saveSettings();
+        applyThemeAndSettingsUI();
+      });
+
+      document.getElementById('rngObjectSize').addEventListener('input', e => {
+        settings.objectSize = parseInt(e.target.value, 10);
+        saveSettings();
+        applyThemeAndSettingsUI();
+      });
+
+      document.getElementById('rngVolume').addEventListener('input', e => {
+        settings.volume = parseFloat(e.target.value);
+        saveSettings();
+        applyThemeAndSettingsUI();
+      });
+
+      // Quick Path Width Pills (Level 3)
+      document.querySelectorAll('.width-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.unlock();
+          sfx.playButtonPop();
+          settings.pathWidth = Number(btn.dataset.width);
+          saveSettings();
+          applyThemeAndSettingsUI();
+        });
+      });
+
+      // Contrast Presets
+      document.querySelectorAll('.contrast-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settings.contrast = btn.dataset.contrast;
+          saveSettings();
+          applyThemeAndSettingsUI();
+        });
+      });
+
+      // Custom Perimeter Color
+      document.getElementById('clrPerimeter').addEventListener('input', e => {
+        settings.perimeterColor = e.target.value;
+        saveSettings();
+      });
+
+      document.getElementById('btnResetColor').addEventListener('click', () => {
+        settings.perimeterColor = DEFAULT_SETTINGS.perimeterColor;
+        saveSettings();
+        applyThemeAndSettingsUI();
+      });
+
+      // Sound Toggle & Weird SFX Themes
+      document.getElementById('btnToggleSound').addEventListener('click', () => {
+        settings.soundOn = !settings.soundOn;
+        if (!settings.soundOn) sfx.stopTraceAudio();
+        saveSettings();
+        applyThemeAndSettingsUI();
+      });
+
+      document.querySelectorAll('.sfx-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.unlock();
+          settings.sfxTheme = btn.dataset.sfx;
+          saveSettings();
+          applyThemeAndSettingsUI();
+          sfx.playEdgeFound(1);
+        });
+      });
+
+      // UI & Voice Languages
+      document.querySelectorAll('.uilang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settings.uiLang = btn.dataset.uilang;
+          saveSettings();
+          applyThemeAndSettingsUI();
+        });
+      });
+
+      document.querySelectorAll('.voicelang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settings.voiceLang = btn.dataset.voicelang;
+          saveSettings();
+          applyThemeAndSettingsUI();
+          speakText('語音設定已更新！', 'Voice setting updated!');
+        });
+      });
+
+      // Keyboard Shortcuts (R = Replay Audio, Escape = Close Settings)
+      window.addEventListener('keydown', e => {
+        if (e.key === 'r' || e.key === 'R') {
+          if (state.started) speakCurrentPrompt();
+        } else if (e.key === 'Escape' && state.settingsOpen) {
+          state.settingsOpen = false;
+          document.getElementById('settingsModal').classList.add('hidden');
+        }
+      });
+    }
+
+    /* =========================================================================
+     * 13. RESPONSIVE CANVAS RESIZING & ANIMATION LOOP
+     * ========================================================================= */
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.w = Math.max(300, Math.floor(rect.width));
+      state.h = Math.max(260, Math.floor(rect.height));
+
+      canvas.width = Math.floor(state.w * dpr);
+      canvas.height = Math.floor(state.h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      buildShapeGeometry();
+    }
+
+    function gameLoop(now) {
+      if (!state.lastFrameTime) state.lastFrameTime = now;
+      const dtMs = Math.min(100, Math.max(0, now - state.lastFrameTime));
+      state.lastFrameTime = now;
+
+      const overBtn = updateButtonDwell(dtMs);
+      if (!overBtn) {
+        updateGameplay(dtMs, now);
+      } else {
+        state.isHoveringTarget = false;
+        sfx.stopTraceAudio();
+      }
+
+      renderCanvas(now);
+      updateEyeCursorVisuals();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+      loadSettings();
+      bindEvents();
+      resizeCanvas();
+      applyThemeAndSettingsUI();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
